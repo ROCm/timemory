@@ -65,9 +65,11 @@ fibonacci(intmax_t n);
 int
 main(int argc, char** argv)
 {
+#if defined(TIMEMORY_USE_PAPI)
     // default settings for PAPI
     if(tim::settings::papi_events().empty())
         tim::settings::papi_events() = "PAPI_TOT_CYC,PAPI_TOT_INS,PAPI_LST_INS";
+#endif
 
     // it is recommended to do this outside of the initializer (or make variables static).
     // If done inside the initializer, this will result in unnecessary overhead

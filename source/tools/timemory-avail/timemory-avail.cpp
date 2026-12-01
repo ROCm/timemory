@@ -758,7 +758,11 @@ write_hw_counter_info(std::ostream& os, const array_t<bool, N>& options,
 
     auto _cupti_events  = tim::cupti::available_events_info(device);
     auto _cupti_metrics = tim::cupti::available_metrics_info(device);
-    auto _papi_events   = tim::papi::available_events_info();
+#if defined(TIMEMORY_USE_PAPI)
+    auto _papi_events = tim::papi::available_events_info();
+#else
+    auto _papi_events = std::vector<tim::hardware_counters::info>{};
+#endif
 
     auto _process_counters = [](auto& _events, int32_t _offset) {
         for(auto& itr : _events)

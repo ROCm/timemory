@@ -330,6 +330,7 @@ struct TIMEMORY_VISIBILITY("default") settings
     TIMEMORY_SETTINGS_MEMBER_DECL(std::string, mpi_thread_type)
     TIMEMORY_SETTINGS_MEMBER_DECL(bool, upcxx_init)
     TIMEMORY_SETTINGS_MEMBER_DECL(bool, upcxx_finalize)
+#if defined(TIMEMORY_USE_PAPI)
     TIMEMORY_SETTINGS_MEMBER_DECL(bool, papi_threading)
     TIMEMORY_SETTINGS_MEMBER_DECL(bool, papi_multiplexing)
     TIMEMORY_SETTINGS_MEMBER_DECL(bool, papi_fail_on_error)
@@ -337,6 +338,7 @@ struct TIMEMORY_VISIBILITY("default") settings
     TIMEMORY_SETTINGS_MEMBER_DECL(std::string, papi_events)
     TIMEMORY_SETTINGS_MEMBER_DECL(bool, papi_attach)
     TIMEMORY_SETTINGS_MEMBER_DECL(int, papi_overflow)
+#endif
     TIMEMORY_SETTINGS_MEMBER_DECL(uint64_t, cuda_event_batch_size)
     TIMEMORY_SETTINGS_MEMBER_DECL(bool, nvtx_marker_device_sync)
     TIMEMORY_SETTINGS_MEMBER_DECL(int32_t, cupti_activity_level)
@@ -345,9 +347,13 @@ struct TIMEMORY_VISIBILITY("default") settings
     TIMEMORY_SETTINGS_MEMBER_DECL(std::string, cupti_metrics)
     TIMEMORY_SETTINGS_MEMBER_DECL(int, cupti_device)
     TIMEMORY_SETTINGS_MEMBER_DECL(std::string, roofline_mode)
+#if defined(TIMEMORY_USE_PAPI)
     TIMEMORY_SETTINGS_MEMBER_DECL(std::string, cpu_roofline_mode)
+#endif
     TIMEMORY_SETTINGS_MEMBER_DECL(std::string, gpu_roofline_mode)
+#if defined(TIMEMORY_USE_PAPI)
     TIMEMORY_SETTINGS_MEMBER_DECL(std::string, cpu_roofline_events)
+#endif
     TIMEMORY_SETTINGS_MEMBER_DECL(std::string, gpu_roofline_events)
     TIMEMORY_SETTINGS_MEMBER_DECL(bool, roofline_type_labels)
     TIMEMORY_SETTINGS_MEMBER_DECL(bool, roofline_type_labels_cpu)

@@ -68,8 +68,10 @@ generate(py::module& _pymod)
                (_sym == itr.symbol() && _if == tim::hardware_counters::api::unknown))
                 return new info_t(itr);
         }
+#if defined(TIMEMORY_USE_PAPI)
         if(_if == tim::hardware_counters::api::papi)
             return new info_t(tim::papi::get_hwcounter_info(_sym));
+#endif
 
         return nullptr;
     };
@@ -99,9 +101,13 @@ generate(py::module& _pymod)
     // TIMEMORY_CUDA_DRIVER_API_CALL(
     //    cuDeviceGet(&device, tim::settings::cupti_device()));
 #endif
-        // auto _cupti_events  = tim::cupti::available_events_info(device);
-        // auto _cupti_metrics = tim::cupti::available_metrics_info(device);
+    // auto _cupti_events  = tim::cupti::available_events_info(device);
+    // auto _cupti_metrics = tim::cupti::available_metrics_info(device);
+#if defined(TIMEMORY_USE_PAPI)
         auto _papi_events = tim::papi::available_events_info();
+#else
+        auto _papi_events = std::vector<tim::hardware_counters::info>{};
+#endif
 
         auto _process_counters = [](auto& _events, int32_t _offset) {
             for(auto& itr : _events)

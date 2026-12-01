@@ -57,6 +57,22 @@
 //
 //--------------------------------------------------------------------------------------//
 //
+// PAPI components (and cpu_roofline, which is built on papi_vector) are left out
+// when PAPI is disabled so no PAPI-dependent bundle instantiations are emitted
+// (see TIMEMORY_NATIVE_COMPONENT_INTERNAL_SIZE)
+#if defined(TIMEMORY_USE_PAPI)
+#   define TIMEMORY_CPU_ROOFLINE_COMPONENT_TYPES component::cpu_roofline_dp_flops, \
+        component::cpu_roofline_flops, component::cpu_roofline_sp_flops,
+#   define TIMEMORY_PAPI_COMPONENT_TYPES component::papi_array_t, component::papi_vector,
+#   define TIMEMORY_CPU_ROOFLINE_LIST_TYPES component::cpu_roofline_flops*,
+#   define TIMEMORY_PAPI_LIST_TYPES component::papi_vector*,
+#else
+#   define TIMEMORY_CPU_ROOFLINE_COMPONENT_TYPES
+#   define TIMEMORY_PAPI_COMPONENT_TYPES
+#   define TIMEMORY_CPU_ROOFLINE_LIST_TYPES
+#   define TIMEMORY_PAPI_LIST_TYPES
+#endif
+//
 #if !defined(TIMEMORY_COMPONENT_TYPES)
 #   define TIMEMORY_COMPONENT_TYPES             \
     component::allinea_map,                     \
@@ -64,9 +80,7 @@
     component::caliper_config,                  \
     component::caliper_loop_marker,             \
     component::cpu_clock,                       \
-    component::cpu_roofline_dp_flops,           \
-    component::cpu_roofline_flops,              \
-    component::cpu_roofline_sp_flops,           \
+    TIMEMORY_CPU_ROOFLINE_COMPONENT_TYPES       \
     component::cpu_util,                        \
     component::craypat_counters,                \
     component::craypat_flush_buffer,            \
@@ -104,8 +118,7 @@
     component::nvtx_marker,                     \
     component::ompt_native_handle,              \
     component::page_rss,                        \
-    component::papi_array_t,                    \
-    component::papi_vector,                     \
+    TIMEMORY_PAPI_COMPONENT_TYPES               \
     component::peak_rss,                        \
     component::perfetto_trace,                  \
     component::printer,                         \
@@ -156,22 +169,24 @@
 //
 //--------------------------------------------------------------------------------------//
 //
+// clang-format off
 #if !defined(TIMEMORY_MINIMAL_LIST_TYPES)
 #    define TIMEMORY_MINIMAL_LIST_TYPES                                                  \
-        component::papi_vector*, component::cuda_event*, component::nvtx_marker*,        \
+        TIMEMORY_PAPI_LIST_TYPES component::cuda_event*, component::nvtx_marker*,        \
             component::cupti_activity*, component::cupti_counters*,                      \
-            component::cpu_roofline_flops*, component::gpu_roofline_flops*
+            TIMEMORY_CPU_ROOFLINE_LIST_TYPES component::gpu_roofline_flops*
 #endif
 //
 //--------------------------------------------------------------------------------------//
 //
 #if !defined(TIMEMORY_FULL_LIST_TYPES)
 #    define TIMEMORY_FULL_LIST_TYPES                                                     \
-        component::caliper*, component::tau_marker*, component::papi_vector*,            \
+        component::caliper*, component::tau_marker*, TIMEMORY_PAPI_LIST_TYPES            \
             component::cuda_event*, component::nvtx_marker*, component::cupti_activity*, \
-            component::cupti_counters*, component::cpu_roofline_flops*,                  \
+            component::cupti_counters*, TIMEMORY_CPU_ROOFLINE_LIST_TYPES                 \
             component::gpu_roofline_flops*
 #endif
+// clang-format on
 
 namespace tim
 {

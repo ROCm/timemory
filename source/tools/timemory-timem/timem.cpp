@@ -160,11 +160,13 @@ main(int argc, char** argv)
     parser.add_argument({ "-q", "--quiet" }, "Suppress as much reporting as possible")
         .count(0)
         .action([](parser_t&) {
-            tim::settings::verbose()    = -1;
-            tim::settings::debug()      = false;
+            tim::settings::verbose() = -1;
+            tim::settings::debug()   = false;
+#if defined(TIMEMORY_USE_PAPI)
             tim::settings::papi_quiet() = true;
-            verbose()                   = -1;
-            debug()                     = false;
+#endif
+            verbose() = -1;
+            debug()   = false;
         });
     parser
         .add_argument({ "-d", "--sample-delay" },
@@ -211,8 +213,10 @@ main(int argc, char** argv)
     parser.add_argument({ "--disable-papi" }, "Disable hardware counters")
         .count(0)
         .action([](parser_t&) {
+#if defined(TIMEMORY_USE_PAPI)
             use_papi() = false;
             tim::trait::runtime_enabled<papi_array_t>::set(false);
+#endif
         });
     parser
         .add_argument({ "-o", "--output" },
@@ -291,8 +295,10 @@ main(int argc, char** argv)
     if(help_check(parser, _argc, _argv))
         help_action(parser);
 
+#if defined(TIMEMORY_USE_PAPI)
     if(!debug() && verbose() < 1)
         tim::settings::papi_quiet() = true;
+#endif
 
     // make sure config is instantiated
     tim::consume_parameters(get_config());
@@ -305,11 +311,13 @@ main(int argc, char** argv)
         if(!tim::trait::is_available<papi_array_t>::value)
             throw std::runtime_error("Error! timemory was not built with PAPI support");
 
+#if defined(TIMEMORY_USE_PAPI)
         auto           evts = parser.get<std::vector<std::string>>("events");
         stringstream_t ss;
         for(const auto& itr : evts)
             ss << itr << ",";
         tim::settings::papi_events() = ss.str().substr(0, ss.str().length() - 1);
+#endif
     }
 
     // parse for settings configurations
@@ -323,10 +331,12 @@ main(int argc, char** argv)
 
     // override a some settings
     tim::settings::suppress_parsing() = true;
-    tim::settings::papi_attach()      = true;
-    tim::settings::papi_threading()   = false;
-    tim::settings::auto_output()      = false;
-    tim::settings::output_prefix()    = "";
+#if defined(TIMEMORY_USE_PAPI)
+    tim::settings::papi_attach()    = true;
+    tim::settings::papi_threading() = false;
+#endif
+    tim::settings::auto_output()   = false;
+    tim::settings::output_prefix() = "";
 
     auto compose_prefix = [&]() {
         stringstream_t ss;
@@ -384,6 +394,7 @@ main(int argc, char** argv)
             tim::makedir(output_dir);
     }
 
+#if defined(TIMEMORY_USE_PAPI)
     if(tim::settings::papi_events().empty())
     {
         if(use_papi())
@@ -395,6 +406,7 @@ main(int argc, char** argv)
             tim::trait::runtime_enabled<papi_array_t>::set(false);
         }
     }
+#endif
 
     tim::get_rusage_type() = RUSAGE_CHILDREN;
     if(!use_sample())
@@ -453,8 +465,8 @@ main(int argc, char** argv)
     if(!use_sample() || signal_types().empty())
     {
         tim::trait::apply<tim::trait::runtime_enabled>::set<
-            page_rss, virtual_memory, read_char, read_bytes, written_char, written_bytes,
-            papi_array_t>(false);
+            page_rss, virtual_memory, read_char, read_bytes, written_char,
+            written_bytes TIMEM_PAPI_COMPONENTS>(false);
     }
 
 #if defined(TIMEMORY_USE_MPI)
@@ -465,7 +477,8 @@ main(int argc, char** argv)
         tim::trait::apply<tim::trait::runtime_enabled>::set<
             child_user_clock, child_system_clock, child_cpu_clock, child_cpu_util,
             peak_rss, num_major_page_faults, num_minor_page_faults,
-            priority_context_switch, voluntary_context_switch, papi_array_t>(false);
+            priority_context_switch, voluntary_context_switch TIMEM_PAPI_COMPONENTS>(
+            false);
 
         using info_t      = tim::mpi::info_t;
         using argvector_t = tim::argparse::argument_vector;
@@ -575,8 +588,10 @@ main(int argc, char** argv)
 
         TIMEMORY_CONDITIONAL_PRINT_HERE((debug() && verbose() > 1), "%s", "");
         tim::process::get_target_id() = worker_pid();
-        tim::settings::papi_attach()  = true;
-        get_sampler()                 = new sampler_t{ compose_prefix() };
+#if defined(TIMEMORY_USE_PAPI)
+        tim::settings::papi_attach() = true;
+#endif
+        get_sampler() = new sampler_t{ compose_prefix() };
         if(use_sample() && !signal_types().empty())
         {
             get_measure()->set_buffer_size(buffer_size());

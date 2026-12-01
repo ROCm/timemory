@@ -31,6 +31,7 @@
 #pragma once
 
 #include "timemory/compat/macros.h"
+#include "timemory/defines.h"
 
 //======================================================================================//
 //
@@ -650,8 +651,15 @@ enum TIMEMORY_NATIVE_COMPONENT
 /// TIMEMORY_COMPONENT_TYPES. This is mainly just used by the validation checks
 /// between the number of enumerations and the types specified in TIMEMORY_COMPONENT_TYPES
 //
+/// Without PAPI, the 2 PAPI and 3 CPU roofline enumerations keep their values but
+/// are also excluded from TIMEMORY_COMPONENT_TYPES.
+//
 #if !defined(TIMEMORY_NATIVE_COMPONENT_INTERNAL_SIZE)
-#    define TIMEMORY_NATIVE_COMPONENT_INTERNAL_SIZE 8
+#    if defined(TIMEMORY_USE_PAPI)
+#        define TIMEMORY_NATIVE_COMPONENT_INTERNAL_SIZE 8
+#    else
+#        define TIMEMORY_NATIVE_COMPONENT_INTERNAL_SIZE 13
+#    endif
 #endif
 //
 //--------------------------------------------------------------------------------------//
