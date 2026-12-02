@@ -24,9 +24,6 @@
 
 #pragma once
 
-// define TIMEMORY_EXTERNAL_PAPI_DEFINITIONS if these enumerations/defs in bits/papi.hpp
-// cause problems
-
 #include "timemory/backends/defines.hpp"
 #include "timemory/backends/hardware_counters.hpp"
 #include "timemory/backends/process.hpp"

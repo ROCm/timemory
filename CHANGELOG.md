@@ -20,6 +20,9 @@
     `TIMEMORY_COMPONENT_TYPES` and the full/minimal list types; their enum values
     are kept and resolve to `placeholder<nothing>`
   - Code that called the no-PAPI stubs must now guard on `TIMEMORY_USE_PAPI`
+  - `backends/types/papi.hpp` no longer defines fake `PAPI_*` macros, enums and
+    structs, so timemory headers can be included next to the real `<papi.h>` without
+    `TIMEMORY_EXTERNAL_PAPI_DEFINITIONS` (which is now a no-op)
 
 ## Version 3.2.4
 

@@ -49,7 +49,12 @@ using namespace tim::stl::ostream;
 using mutex_t = std::mutex;
 using lock_t  = std::unique_lock<mutex_t>;
 
+#if defined(TIMEMORY_USE_PAPI)
 using papi_tuple_t = papi_tuple<PAPI_TOT_CYC, PAPI_TOT_INS, PAPI_LST_INS>;
+#else
+// PAPI event codes only exist with PAPI; bundles drop unavailable placeholders
+using papi_tuple_t = tim::component::placeholder<tim::component::nothing>;
+#endif
 
 using auto_tuple_t =
     tim::auto_tuple<wall_clock, thread_cpu_clock, thread_cpu_util, process_cpu_clock,
