@@ -43,8 +43,10 @@
 namespace pyapi
 {
 //
+#if defined(TIMEMORY_USE_PAPI)
 py::module
 generate_papi(py::module& _pymod);
+#endif
 //
 py::module
 generate_cupti(py::module& _pymod);
@@ -55,17 +57,21 @@ generate_cuda(py::module& _pymod);
 py::module
 generate(py::module& _api)
 {
+#if defined(TIMEMORY_USE_PAPI)
     generate_papi(_api);
+#endif
     generate_cuda(_api);
     generate_cupti(_api);
     return _api;
 }
 //
+#if defined(TIMEMORY_USE_PAPI)
 py::module
 generate_papi(py::module& _pymod)
 {
     py::module _papi = _pymod.def_submodule("papi", "PAPI Python interface");
 
+    // clang-format off
 #define PYTIMEMORY_PAPI_BINDING(NAME, HELP) _papi.def(#NAME, &tim::papi::NAME, HELP)
 #define PYTIMEMORY_PAPI_BINDING_1(NAME, HELP)                                            \
     _papi.def(                                                                           \
@@ -78,6 +84,7 @@ generate_papi(py::module& _pymod)
     _papi.def(                                                                           \
         #NAME, [](int _c, const std::string& _v) { return tim::papi::NAME(_c, _v); },    \
         HELP)
+    // clang-format on
 
     PYTIMEMORY_PAPI_BINDING(working, "Return status of PAPI");
     PYTIMEMORY_PAPI_BINDING(set_debug, "Set the debug level");
@@ -96,7 +103,7 @@ generate_papi(py::module& _pymod)
     PYTIMEMORY_PAPI_BINDING_2(add_event, "Add hardware events to an event set");
     PYTIMEMORY_PAPI_BINDING_2(remove_event, "Remove hardware events from an event set");
 
-#undef PYTIMEMORY_PAPI_BINDING
+#    undef PYTIMEMORY_PAPI_BINDING
 
     _papi.def(
         "init", []() { tim::papi::init(); },
@@ -187,6 +194,7 @@ generate_papi(py::module& _pymod)
 
     return _papi;
 }
+#endif
 //
 py::module
 generate_cupti(py::module& _pymod)

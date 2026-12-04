@@ -194,6 +194,9 @@ struct base_has_accum<component::papi_rate_tuple<RateT, EventTypes...>> : false_
 //
 //--------------------------------------------------------------------------------------//
 //
+// without PAPI the enum values resolve to placeholder<nothing> via the default enumerator
+#if defined(TIMEMORY_USE_PAPI)
 TIMEMORY_PROPERTY_SPECIALIZATION(papi_vector, TIMEMORY_PAPI_VECTOR, "papi_vector", "papi")
 TIMEMORY_PROPERTY_SPECIALIZATION(papi_array_t, TIMEMORY_PAPI_ARRAY, "papi_array_t",
                                  "papi_array")
+#endif

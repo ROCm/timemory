@@ -812,14 +812,21 @@ using timem_tuple_t = convert_t<mpl::available_t<type_list<Types...>>, timem_tup
 //
 //--------------------------------------------------------------------------------------//
 //
+// hw counter component appended to the timem bundle and its runtime toggles
+#if defined(TIMEMORY_USE_PAPI)
+#    define TIMEM_PAPI_COMPONENTS , papi_array_t
+#else
+#    define TIMEM_PAPI_COMPONENTS
+#endif
+//
 #if !defined(TIMEM_BUNDLE)
 #    define TIMEM_BUNDLE                                                                 \
         tim::timem_tuple_t<wall_clock, child_user_clock, child_system_clock,             \
                            child_cpu_clock, child_cpu_util, peak_rss, page_rss,          \
                            virtual_memory, num_major_page_faults, num_minor_page_faults, \
                            priority_context_switch, voluntary_context_switch, read_char, \
-                           read_bytes, written_char, written_bytes, network_stats,       \
-                           papi_array_t>
+                           read_bytes, written_char, written_bytes,                      \
+                           network_stats TIMEM_PAPI_COMPONENTS>
 #endif
 //
 #if !defined(TIMEM_PID_SIGNAL)
@@ -886,12 +893,16 @@ get_signal_handler(int _sig)
 //
 struct timem_config
 {
+#if defined(TIMEMORY_USE_PAPI)
     static constexpr bool papi_available = tim::trait::is_available<papi_array_t>::value;
-    using hist_type                      = typename timem_bundle_t::hist_type;
+#endif
+    using hist_type = typename timem_bundle_t::hist_type;
 
-    bool     use_shell        = tim::get_env("TIMEM_USE_SHELL", false);
-    bool     use_mpi          = tim::get_env("TIMEM_USE_MPI", false);
-    bool     use_papi         = tim::get_env("TIMEM_USE_PAPI", papi_available);
+    bool use_shell = tim::get_env("TIMEM_USE_SHELL", false);
+    bool use_mpi   = tim::get_env("TIMEM_USE_MPI", false);
+#if defined(TIMEMORY_USE_PAPI)
+    bool use_papi = tim::get_env("TIMEM_USE_PAPI", papi_available);
+#endif
     bool     use_sample       = tim::get_env("TIMEM_SAMPLE", true);
     bool     signal_delivered = false;
     bool     completed        = false;
@@ -939,7 +950,9 @@ get_config()
 //
 TIMEM_CONFIG_FUNCTION(use_shell)
 TIMEM_CONFIG_FUNCTION(use_mpi)
+#if defined(TIMEMORY_USE_PAPI)
 TIMEM_CONFIG_FUNCTION(use_papi)
+#endif
 TIMEM_CONFIG_FUNCTION(use_sample)
 TIMEM_CONFIG_FUNCTION(shell)
 TIMEM_CONFIG_FUNCTION(shell_flags)
@@ -998,7 +1011,9 @@ timem_config::serialize(Archive& ar, unsigned int)
 {
     ar(tim::cereal::make_nvp("use_shell", use_shell),
        tim::cereal::make_nvp("use_mpi", use_mpi),
+#if defined(TIMEMORY_USE_PAPI)
        tim::cereal::make_nvp("use_papi", use_papi),
+#endif
        tim::cereal::make_nvp("use_sample", use_sample),
        tim::cereal::make_nvp("debug", debug), tim::cereal::make_nvp("verbose", verbose),
        tim::cereal::make_nvp("shell", shell),

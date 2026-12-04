@@ -281,6 +281,8 @@ struct units<component::cpu_roofline<Types...>>
 //
 //======================================================================================//
 //
+// cpu_roofline is built on papi_vector
+#if defined(TIMEMORY_USE_PAPI)
 TIMEMORY_PROPERTY_SPECIALIZATION(cpu_roofline_dp_flops, TIMEMORY_CPU_ROOFLINE_DP_FLOPS,
                                  "cpu_roofline_dp_flops", "cpu_roofline_dp",
                                  "cpu_roofline_double")
@@ -291,6 +293,7 @@ TIMEMORY_PROPERTY_SPECIALIZATION(cpu_roofline_flops, TIMEMORY_CPU_ROOFLINE_FLOPS
 TIMEMORY_PROPERTY_SPECIALIZATION(cpu_roofline_sp_flops, TIMEMORY_CPU_ROOFLINE_SP_FLOPS,
                                  "cpu_roofline_sp_flops", "cpu_roofline_sp",
                                  "cpu_roofline_single")
+#endif
 
 TIMEMORY_PROPERTY_SPECIALIZATION(gpu_roofline_dp_flops, TIMEMORY_GPU_ROOFLINE_DP_FLOPS,
                                  "gpu_roofline_dp_flops", "gpu_roofline_dp",

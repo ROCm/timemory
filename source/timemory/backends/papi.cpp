@@ -43,6 +43,8 @@
 #include <utility>
 #include <vector>
 
+#if defined(TIMEMORY_USE_PAPI)
+
 namespace tim
 {
 namespace papi
@@ -53,7 +55,6 @@ TIMEMORY_BACKENDS_INLINE
 size_t
 generate_component_info(bool _with_qualifiers, bool _force)
 {
-#if defined(TIMEMORY_USE_PAPI)
     static auto& _info_map     = get_component_info_map();
     static auto  _compute_size = []() {
         size_t _v = 0;
@@ -261,10 +262,6 @@ generate_component_info(bool _with_qualifiers, bool _force)
     }
 
     return _compute_size();
-#else
-    consume_parameters(_with_qualifiers, _force);
-    return 0;
-#endif
 }
 }  // namespace details
 
@@ -274,17 +271,17 @@ TIMEMORY_BACKENDS_INLINE
 int
 get_event_code(string_view_cref_t event_code_str)
 {
-#if defined(TIMEMORY_USE_PAPI) && defined(TIMEMORY_UNIX)
+#    if defined(TIMEMORY_UNIX)
     int event_code = -1;
     int retval     = PAPI_event_name_to_code(event_code_str.data(), &event_code);
     working()      = check(retval, TIMEMORY_JOIN(' ', "Warning!! Failure converting",
-                                                 event_code_str, "to enum value")
-                                       .c_str());
+                                            event_code_str, "to enum value")
+                                  .c_str());
     return (retval == PAPI_OK) ? event_code : PAPI_NOT_INITED;
-#else
+#    else
     consume_parameters(event_code_str);
     return PAPI_NOT_INITED;
-#endif
+#    endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -293,7 +290,7 @@ TIMEMORY_BACKENDS_INLINE
 std::string
 get_event_code_name(int event_code)
 {
-#if defined(TIMEMORY_USE_PAPI) && defined(TIMEMORY_UNIX)
+#    if defined(TIMEMORY_UNIX)
     static const uint64_t BUFFER_SIZE = 4096;
     char                  event_code_char[BUFFER_SIZE];
     int                   retval = PAPI_event_code_to_name(event_code, event_code_char);
@@ -302,10 +299,10 @@ get_event_code_name(int event_code)
                                     event_code, "to a name")
                           .c_str());
     return (retval == PAPI_OK) ? std::string(event_code_char) : "";
-#else
+#    else
     consume_parameters(event_code);
     return "";
-#endif
+#    endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -314,7 +311,6 @@ TIMEMORY_BACKENDS_INLINE
 event_info_t
 get_event_info(string_view_cref_t evt_type)
 {
-#if defined(TIMEMORY_USE_PAPI)
     for(const auto& itr : *get_component_info_map())
     {
         for(const auto& vitr : itr.second)
@@ -323,9 +319,6 @@ get_event_info(string_view_cref_t evt_type)
                 return vitr;
         }
     }
-#else
-    consume_parameters(evt_type);
-#endif
     return PAPI_event_info_t{};
 }
 
@@ -336,7 +329,6 @@ bool
 add_event(int event_set, string_view_cref_t event_name)
 {
     // add single PAPI preset or native hardware event to an event set
-#if defined(TIMEMORY_USE_PAPI)
     init();
     if(working())
     {
@@ -369,9 +361,6 @@ add_event(int event_set, string_view_cref_t event_name)
         working() = _working;
         return _working;
     }
-#else
-    consume_parameters(event_set, event_name);
-#endif
     return false;
 }
 
@@ -383,7 +372,6 @@ add_events(int event_set, string_t* events, int number)
 {
     std::vector<bool> _success(number, false);
     // add array of PAPI preset or native hardware events to an event set
-#if defined(TIMEMORY_USE_PAPI)
     init();
     if(working())
     {
@@ -392,9 +380,6 @@ add_events(int event_set, string_t* events, int number)
             _success.at(i) = add_event(event_set, events[i].data());
         }
     }
-#else
-    consume_parameters(event_set, events, number);
-#endif
     return _success;
 }
 
@@ -406,7 +391,6 @@ available_events_info(const std::unordered_set<std::string>& excluded_components
 {
     hwcounter_info_t evts{};
 
-#if defined(TIMEMORY_USE_PAPI)
     details::init_library();
     if(working())
     {
@@ -725,7 +709,6 @@ available_events_info(const std::unordered_set<std::string>& excluded_components
             }
         }
     }
-#endif
 
     if(!working() || evts.empty())
     {
@@ -757,9 +740,7 @@ TIMEMORY_BACKENDS_INLINE
 tim::hardware_counters::info
 get_hwcounter_info(const std::string& event_code_str)
 {
-#if defined(TIMEMORY_USE_PAPI)
     details::init_library();
-#endif
 
     if(working())
     {
@@ -788,4 +769,5 @@ get_hwcounter_info(const std::string& event_code_str)
 }  // namespace papi
 }  // namespace tim
 
+#endif  // TIMEMORY_USE_PAPI
 #endif

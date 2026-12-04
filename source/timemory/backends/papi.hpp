@@ -24,9 +24,6 @@
 
 #pragma once
 
-// define TIMEMORY_EXTERNAL_PAPI_DEFINITIONS if these enumerations/defs in bits/papi.hpp
-// cause problems
-
 #include "timemory/backends/defines.hpp"
 #include "timemory/backends/hardware_counters.hpp"
 #include "timemory/backends/process.hpp"
@@ -48,6 +45,8 @@
 #    include <unistd.h>
 #endif
 
+// The whole tim::papi API only exists when PAPI is enabled, so that a
+// TIMEMORY_USE_PAPI=OFF build defines no PAPI symbols.
 #if defined(TIMEMORY_USE_PAPI)
 #    include <papiStdEventDefs.h>
 //
@@ -55,7 +54,6 @@
 #    if defined(TIMEMORY_UNIX)
 #        include <pthread.h>
 #    endif
-#endif
 
 // int EventSet = PAPI_NULL;
 // unsigned int native = 0x0;
@@ -179,11 +177,7 @@ get_thread_index()
 inline uint64_t
 get_papi_thread_num()
 {
-#if defined(TIMEMORY_USE_PAPI)
     return PAPI_thread_id();
-#else
-    return static_cast<ulong_t>(threading::get_id());
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -191,14 +185,12 @@ get_papi_thread_num()
 inline void
 check_papi_thread()
 {
-#if defined(TIMEMORY_USE_PAPI)
     auto                               tid         = PAPI_thread_id();
     static constexpr unsigned long int invalid_tid = static_cast<unsigned long int>(-1);
     if(tid == invalid_tid)
     {
         TIMEMORY_EXCEPTION("PAPI_thread_id() returned unknown thread");
     }
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -251,10 +243,9 @@ check(int retval, string_view_cref_t mesg, bool quiet = false)
     bool success = (retval == PAPI_OK);
     if(!success && !quiet)
     {
-#if defined(TIMEMORY_USE_PAPI)
         auto*  error_str = PAPI_strerror(retval);
         auto&& _msg      = TIMEMORY_JOIN(' ', "[timemory][papi]", mesg, ":: PAPI_error",
-                                         retval, ":", error_str);
+                                    retval, ":", error_str);
         if(settings::papi_fail_on_error())
         {
             TIMEMORY_EXCEPTION(_msg);
@@ -264,10 +255,6 @@ check(int retval, string_view_cref_t mesg, bool quiet = false)
             if(working() && !settings::papi_quiet())
                 TIMEMORY_PRINTF(stderr, "%s\n", _msg.c_str());
         }
-#else
-        TIMEMORY_PRINTF(stderr, "[timemory][papi] %s (error code = %i)\n", mesg.data(),
-                        retval);
-#endif
     }
     return (success && working());
 }
@@ -278,12 +265,8 @@ inline void
 set_debug(int level)
 {
     // set the current debug level for PAPI
-#if defined(TIMEMORY_USE_PAPI)
     int retval = PAPI_set_debug(level);
     check(retval, "Warning!! Failure to set debug level");
-#else
-    consume_parameters(level);
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -292,7 +275,6 @@ inline string_t
 as_string(int* events, long long* values, int num_events, const string_t& indent)
 {
     string_t _str{};
-#if defined(TIMEMORY_USE_PAPI)
     for(int i = 0; i < num_events; ++i)
     {
         PAPI_event_info_t evt_info;
@@ -300,9 +282,6 @@ as_string(int* events, long long* values, int num_events, const string_t& indent
             _str = TIMEMORY_JOIN("", _str, indent, evt_info.long_descr, " : ", values[i],
                                  '\n');
     }
-#else
-    consume_parameters(events, values, num_events, indent);
-#endif
     return _str;
 }
 
@@ -312,14 +291,12 @@ inline void
 register_thread()
 {
     // inform PAPI of the existence of a new thread
-#if defined(TIMEMORY_USE_PAPI)
     if(working())
     {
         int retval = PAPI_register_thread();
         working()  = check(retval, "Warning!! Failure registering thread");
         check_papi_thread();
     }
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -328,13 +305,11 @@ inline void
 unregister_thread()
 {
     // inform PAPI that a previously registered thread is disappearing
-#if defined(TIMEMORY_USE_PAPI)
     if(working())
     {
         int retval = PAPI_unregister_thread();
         working()  = check(retval, "Warning!! Failure unregistering thread");
     }
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -353,11 +328,7 @@ inline event_info_t
 get_event_info(int evt_type)
 {
     PAPI_event_info_t evt_info;
-#if defined(TIMEMORY_USE_PAPI)
     PAPI_get_event_info(evt_type, &evt_info);
-#else
-    consume_parameters(evt_type);
-#endif
     return evt_info;
 }
 
@@ -371,11 +342,7 @@ get_event_info(string_view_cref_t evt_type);
 inline bool
 is_initialized()
 {
-#if defined(TIMEMORY_USE_PAPI)
     return (PAPI_is_initialized() != 0);
-#else
-    return false;
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -385,7 +352,6 @@ inline bool
 attach(int event_set, Tp pid_or_tid)
 {
     // inform PAPI that a previously registered thread is disappearing
-#if defined(TIMEMORY_USE_PAPI)
     if(settings::verbose() >= 1)
         TIMEMORY_PRINTF(stderr,
                         "[timemory][papi] attaching event set %i to pid/tid %li\n",
@@ -394,10 +360,6 @@ attach(int event_set, Tp pid_or_tid)
     return (working() =
                 check(retval, TIMEMORY_JOIN(" ", "Warning!! Failure attaching event set",
                                             event_set, "to pid/tid", pid_or_tid)));
-#else
-    consume_parameters(event_set, pid_or_tid);
-    return false;
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -406,7 +368,6 @@ namespace details
 inline bool
 init_threading()
 {
-#if defined(TIMEMORY_USE_PAPI)
     static bool _threading = settings::papi_threading();
     if(!_threading)
         return false;
@@ -430,9 +391,6 @@ init_threading()
         }
     }
     return working();
-#else
-    return false;
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -440,7 +398,6 @@ init_threading()
 inline bool
 init_multiplexing()
 {
-#if defined(TIMEMORY_USE_PAPI)
     static bool _multiplexing = settings::papi_multiplexing();
     if(!_multiplexing)
         return false;
@@ -465,18 +422,13 @@ init_multiplexing()
         }
     }
     return working();
-#else
-    return false;
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
 
 namespace
 {
-#if defined(TIMEMORY_USE_PAPI)
 auto papi_main_tid_assigned = (get_main_tid(), true);
-#endif
 }  // namespace
 
 //--------------------------------------------------------------------------------------//
@@ -484,7 +436,6 @@ auto papi_main_tid_assigned = (get_main_tid(), true);
 inline bool
 init_library()
 {
-#if defined(TIMEMORY_USE_PAPI)
     if(!is_initialized() && papi_main_tid_assigned)
     {
         int retval = PAPI_library_init(PAPI_VER_CURRENT);
@@ -493,9 +444,6 @@ init_library()
         working() = (retval == PAPI_VER_CURRENT);
     }
     return working();
-#else
-    return false;
-#endif
 }
 
 size_t
@@ -508,7 +456,6 @@ inline bool
 init()
 {
     // initialize the PAPI library
-#if defined(TIMEMORY_USE_PAPI)
     // available_events_info() calls init_library() on its own. That makes a later
     // init() observe PAPI as already initialized and skip the component map, so
     // get_event_info() misses events such as net::: and callers fall back to the
@@ -537,9 +484,6 @@ init()
             }
         }
     }
-#else
-    working() = false;
-#endif
     return working();
 }
 
@@ -549,7 +493,6 @@ inline bool
 shutdown()
 {
     // finish using PAPI and free all related resources
-#if defined(TIMEMORY_USE_PAPI)
     if(is_initialized())
     {
         unregister_thread();
@@ -560,7 +503,6 @@ shutdown()
         }
         return true;
     }
-#endif
     return false;
 }
 
@@ -570,7 +512,6 @@ inline void
 print_hw_info()
 {
     init();
-#if defined(TIMEMORY_USE_PAPI)
     const PAPI_hw_info_t* hwinfo = PAPI_get_hardware_info();
     const PAPI_mh_info_t* mh     = &hwinfo->mem_hierarchy;
     printf("\n");
@@ -600,7 +541,6 @@ print_hw_info()
         }
     }
     printf("\n");
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -608,7 +548,6 @@ print_hw_info()
 inline void
 enable_multiplexing(int event_set, int component = 0)
 {
-#if defined(TIMEMORY_USE_PAPI)
     bool working_assign = true;
     if(working())
     {
@@ -625,9 +564,6 @@ enable_multiplexing(int event_set, int component = 0)
         ss << "Warning!! Failure to enable multiplex on EventSet " << event_set;
         check(retval, ss.str().c_str());
     }
-#else
-    consume_parameters(event_set, component);
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -636,7 +572,6 @@ inline void
 create_event_set(int* event_set, bool enable_multiplex)
 {
     // create a new empty PAPI event set
-#if defined(TIMEMORY_USE_PAPI)
     if(working())
     {
         int retval = PAPI_create_eventset(event_set);
@@ -646,9 +581,6 @@ create_event_set(int* event_set, bool enable_multiplex)
         if(working())
             details::init_threading();
     }
-#else
-    consume_parameters(event_set, enable_multiplex);
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -657,24 +589,18 @@ inline void
 destroy_event_set(int event_set)
 {
     // remove all PAPI events from an event set
-#if defined(TIMEMORY_USE_PAPI)
     if(working())
     {
         int retval = PAPI_cleanup_eventset(event_set);
         working()  = check(retval, "Warning!! Failure to cleanup event set");
     }
-#endif
 
     // deallocates memory associated with an empty PAPI event set
-#if defined(TIMEMORY_USE_PAPI)
     if(working())
     {
         int retval = PAPI_destroy_eventset(&event_set);
         working()  = check(retval, "Warning!! Failure to destroy event set");
     }
-#else
-    consume_parameters(event_set);
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -683,15 +609,11 @@ inline void
 start(int event_set)
 {
     // start counting hardware events in an event set
-#if defined(TIMEMORY_USE_PAPI)
     if(working())
     {
         int retval = PAPI_start(event_set);
         working()  = check(retval, "Warning!! Failure to start event set");
     }
-#else
-    consume_parameters(event_set);
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -700,15 +622,11 @@ inline void
 stop(int event_set, long long* values)
 {
     // stop counting hardware events in an event set and return current events
-#if defined(TIMEMORY_USE_PAPI)
     if(working())
     {
         int retval = PAPI_stop(event_set, values);
         working()  = check(retval, "Warning!! Failure to stop event set");
     }
-#else
-    consume_parameters(event_set, values);
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -717,15 +635,11 @@ inline void
 read(int event_set, long long* values)
 {
     // read hardware events from an event set with no reset
-#if defined(TIMEMORY_USE_PAPI)
     if(working())
     {
         int retval = PAPI_read(event_set, values);
         working()  = check(retval, "Warning!! Failure to read event set");
     }
-#else
-    consume_parameters(event_set, values);
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -734,15 +648,11 @@ inline void
 write(int event_set, long long* values)
 {
     // write counter values into counters
-#if defined(TIMEMORY_USE_PAPI)
     if(working())
     {
         int retval = PAPI_write(event_set, values);
         working()  = check(retval, "Warning!! Failure to write event set");
     }
-#else
-    consume_parameters(event_set, values);
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -751,15 +661,11 @@ inline void
 accum(int event_set, long long* values)
 {
     // accumulate and reset hardware events from an event set
-#if defined(TIMEMORY_USE_PAPI)
     if(working())
     {
         int retval = PAPI_accum(event_set, values);
         working()  = check(retval, "Warning!! Failure to accum event set");
     }
-#else
-    consume_parameters(event_set, values);
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -768,15 +674,11 @@ inline void
 reset(int event_set)
 {
     // reset the hardware event counts in an event set
-#if defined(TIMEMORY_USE_PAPI)
     if(working())
     {
         int retval = PAPI_reset(event_set);
         working()  = check(retval, "Warning!! Failure to reset event set");
     }
-#else
-    consume_parameters(event_set);
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -785,7 +687,6 @@ inline bool
 add_event(int event_set, int event)
 {
     // add single PAPI preset or native hardware event to an event set
-#if defined(TIMEMORY_USE_PAPI)
     init();
     if(working())
     {
@@ -795,9 +696,6 @@ add_event(int event_set, int event)
         working()     = _working;
         return _working;
     }
-#else
-    consume_parameters(event_set, event);
-#endif
     return false;
 }
 
@@ -812,7 +710,6 @@ inline bool
 remove_event(int event_set, int event)
 {
     // add single PAPI preset or native hardware event to an event set
-#if defined(TIMEMORY_USE_PAPI)
     if(working())
     {
         int  retval = PAPI_remove_event(event_set, event);
@@ -822,9 +719,6 @@ remove_event(int event_set, int event)
         working() = _working;
         return _working;
     }
-#else
-    consume_parameters(event_set, event);
-#endif
     return false;
 }
 
@@ -834,7 +728,6 @@ inline bool
 remove_event(int event_set, string_view_cref_t event_name)
 {
     // add single PAPI preset or native hardware event to an event set
-#if defined(TIMEMORY_USE_PAPI)
     if(working())
     {
         int  retval = PAPI_remove_named_event(event_set, event_name.data());
@@ -844,9 +737,6 @@ remove_event(int event_set, string_view_cref_t event_name)
         working() = _working;
         return _working;
     }
-#else
-    consume_parameters(event_set, event_name);
-#endif
     return false;
 }
 
@@ -856,16 +746,12 @@ inline bool
 add_events(int event_set, int* events, int number)
 {
     // add array of PAPI preset or native hardware events to an event set
-#if defined(TIMEMORY_USE_PAPI)
     init();
     if(working())
     {
         int retval = PAPI_add_events(event_set, events, number);
         working()  = check(retval, "Warning!! Failure to add events to event set");
     }
-#else
-    consume_parameters(event_set, events, number);
-#endif
     return working();
 }
 
@@ -880,15 +766,11 @@ inline bool
 remove_events(int event_set, int* events, int number)
 {
     // add array of PAPI preset or native hardware events to an event set
-#if defined(TIMEMORY_USE_PAPI)
     if(working())
     {
         int retval = PAPI_remove_events(event_set, events, number);
         working()  = check(retval, "Warning!! Failure to remove events from event set");
     }
-#else
-    consume_parameters(event_set, events, number);
-#endif
     return working();
 }
 
@@ -899,7 +781,6 @@ remove_events(int event_set, string_t* events, int number)
 {
     std::vector<bool> _success(number, false);
     // add array of PAPI preset or native hardware events to an event set
-#if defined(TIMEMORY_USE_PAPI)
     init();
     if(working())
     {
@@ -911,9 +792,6 @@ remove_events(int event_set, string_t* events, int number)
                                       events[i], "from event set", event_set));
         }
     }
-#else
-    consume_parameters(event_set, events, number);
-#endif
     return _success;
 }
 
@@ -923,15 +801,11 @@ inline bool
 assign_event_set_component(int event_set, int cidx)
 {
     // assign a component index to an existing but empty eventset
-#if defined(TIMEMORY_USE_PAPI)
     if(working())
     {
         int retval = PAPI_assign_eventset_component(event_set, cidx);
         working()  = check(retval, "Warning!! Failure to assign event set component");
     }
-#else
-    consume_parameters(event_set, cidx);
-#endif
     return working();
 }
 
@@ -941,16 +815,12 @@ inline bool
 attach(int event_set, unsigned long tid)
 {
     // attach specified event set to a specific process or thread id
-#if defined(TIMEMORY_USE_PAPI)
     init();
     if(working())
     {
         int retval = PAPI_attach(event_set, tid);
         working()  = check(retval, "Warning!! Failure to attach event set");
     }
-#else
-    consume_parameters(event_set, tid);
-#endif
     return working();
 }
 
@@ -960,15 +830,11 @@ inline bool
 detach(int event_set)
 {
     // detach specified event set from a previously specified process or thread id
-#if defined(TIMEMORY_USE_PAPI)
     if(working())
     {
         int retval = PAPI_detach(event_set);
         working()  = check(retval, "Warning!! Failure to detach event set");
     }
-#else
-    consume_parameters(event_set);
-#endif
     return working();
 }
 
@@ -977,12 +843,7 @@ detach(int event_set)
 inline bool
 query_event(int event)
 {
-#if defined(TIMEMORY_USE_PAPI)
     return (PAPI_query_event(event) == PAPI_OK);
-#else
-    consume_parameters(event);
-    return false;
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -990,12 +851,7 @@ query_event(int event)
 inline bool
 query_event(string_view_cref_t event)
 {
-#if defined(TIMEMORY_USE_PAPI)
     return (PAPI_query_named_event(event.data()) == PAPI_OK);
-#else
-    consume_parameters(event);
-    return false;
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -1004,13 +860,8 @@ template <typename Func>
 inline bool
 overflow(int evt_set, int evt_code, int threshold, int flags, Func&& handler)
 {
-#if defined(TIMEMORY_USE_PAPI)
     return (PAPI_overflow(evt_set, evt_code, threshold, flags,
                           std::forward<Func>(handler)) == PAPI_OK);
-#else
-    consume_parameters(evt_set, evt_code, threshold, flags, handler);
-    return false;
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -1020,14 +871,9 @@ inline bool
 overflow(int evt_set, string_view_cref_t evt_name, int threshold, int flags,
          Func&& handler)
 {
-#if defined(TIMEMORY_USE_PAPI)
     auto _info = get_event_info(evt_name);
     return (PAPI_overflow(evt_set, _info.event_code, threshold, flags,
                           std::forward<Func>(handler)) == PAPI_OK);
-#else
-    consume_parameters(evt_set, evt_name, threshold, flags, handler);
-    return false;
-#endif
 }
 
 //--------------------------------------------------------------------------------------//
@@ -1045,6 +891,7 @@ get_hwcounter_info(const std::string& event_code_str);
 }  // namespace papi
 }  // namespace tim
 
-#if defined(TIMEMORY_BACKENDS_HEADER_MODE) && TIMEMORY_BACKENDS_HEADER_MODE > 0
-#    include "timemory/backends/papi.cpp"
-#endif
+#    if defined(TIMEMORY_BACKENDS_HEADER_MODE) && TIMEMORY_BACKENDS_HEADER_MODE > 0
+#        include "timemory/backends/papi.cpp"
+#    endif
+#endif  // TIMEMORY_USE_PAPI

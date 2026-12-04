@@ -38,7 +38,9 @@
 #include "timemory/components/likwid/components.hpp"
 #include "timemory/components/network/components.hpp"
 #include "timemory/components/ompt/components.hpp"
-#include "timemory/components/papi/components.hpp"
+#if defined(TIMEMORY_USE_PAPI)
+#    include "timemory/components/papi/components.hpp"
+#endif
 #include "timemory/components/perfetto/perfetto.hpp"
 #include "timemory/components/printer/printer.hpp"
 #include "timemory/components/roofline/components.hpp"

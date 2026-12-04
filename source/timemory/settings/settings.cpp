@@ -1357,6 +1357,7 @@ TIMEMORY_SETTINGS_INLINE
 void
 settings::initialize_tpls()
 {
+#if defined(TIMEMORY_USE_PAPI)
     TIMEMORY_SETTINGS_MEMBER_ARG_IMPL(
         bool, papi_threading, TIMEMORY_SETTINGS_KEY("PAPI_THREADING"),
         "Enable multithreading support when using PAPI", true,
@@ -1397,6 +1398,7 @@ settings::initialize_tpls()
         "Value at which PAPI hw counters trigger an overflow callback", 0,
         TIMEMORY_ESC(strset_t{ "native", "tpl", "papi" }),
         strvector_t({ "--" TIMEMORY_PROJECT_NAME "-papi-overflow" }), 1);
+#endif
 
     TIMEMORY_SETTINGS_MEMBER_IMPL(
         uint64_t, cuda_event_batch_size, TIMEMORY_SETTINGS_KEY("CUDA_EVENT_BATCH_SIZE"),
@@ -1508,6 +1510,7 @@ settings::initialize_roofline()
         strvector_t({ "--" TIMEMORY_PROJECT_NAME "-roofline-mode" }), 1, 1,
         strvector_t({ "op", "ai" }));
 
+#if defined(TIMEMORY_USE_PAPI)
     TIMEMORY_SETTINGS_MEMBER_ARG_IMPL(
         std::string, cpu_roofline_mode, TIMEMORY_SETTINGS_KEY("ROOFLINE_MODE_CPU"),
         "Configure the roofline collection mode for CPU "
@@ -1515,6 +1518,7 @@ settings::initialize_roofline()
         "op", TIMEMORY_ESC(strset_t{ "native", "component", "roofline", "cpu_roofline" }),
         strvector_t({ "--" TIMEMORY_PROJECT_NAME "-cpu-roofline-mode" }), 1, 1,
         strvector_t({ "op", "ai" }));
+#endif
 
     TIMEMORY_SETTINGS_MEMBER_ARG_IMPL(
         std::string, gpu_roofline_mode, TIMEMORY_SETTINGS_KEY("ROOFLINE_MODE_GPU"),
@@ -1527,10 +1531,12 @@ settings::initialize_roofline()
         strvector_t({ "--" TIMEMORY_PROJECT_NAME "-gpu-roofline-mode" }), 1, 1,
         strvector_t({ "op", "ai" }));
 
+#if defined(TIMEMORY_USE_PAPI)
     TIMEMORY_SETTINGS_MEMBER_IMPL(
         std::string, cpu_roofline_events, TIMEMORY_SETTINGS_KEY("ROOFLINE_EVENTS_CPU"),
         "Configure custom hw counters to add to the cpu roofline", "",
         TIMEMORY_ESC(strset_t{ "native", "component", "roofline", "cpu_roofline" }));
+#endif
 
     TIMEMORY_SETTINGS_MEMBER_IMPL(
         std::string, gpu_roofline_events, TIMEMORY_SETTINGS_KEY("ROOFLINE_EVENTS_GPU"),
@@ -2513,6 +2519,7 @@ TIMEMORY_SETTINGS_MEMBER_DEF(std::string, mpi_thread_type,
 TIMEMORY_SETTINGS_MEMBER_DEF(bool, upcxx_init, TIMEMORY_SETTINGS_KEY("UPCXX_INIT"))
 TIMEMORY_SETTINGS_MEMBER_DEF(bool, upcxx_finalize,
                              TIMEMORY_SETTINGS_KEY("UPCXX_FINALIZE"))
+#if defined(TIMEMORY_USE_PAPI)
 TIMEMORY_SETTINGS_MEMBER_DEF(bool, papi_threading,
                              TIMEMORY_SETTINGS_KEY("PAPI_THREADING"))
 TIMEMORY_SETTINGS_MEMBER_DEF(bool, papi_multiplexing,
@@ -2524,6 +2531,7 @@ TIMEMORY_SETTINGS_MEMBER_DEF(std::string, papi_events,
                              TIMEMORY_SETTINGS_KEY("PAPI_EVENTS"))
 TIMEMORY_SETTINGS_MEMBER_DEF(bool, papi_attach, TIMEMORY_SETTINGS_KEY("PAPI_ATTACH"))
 TIMEMORY_SETTINGS_MEMBER_DEF(int, papi_overflow, TIMEMORY_SETTINGS_KEY("PAPI_OVERFLOW"))
+#endif
 TIMEMORY_SETTINGS_MEMBER_DEF(uint64_t, cuda_event_batch_size,
                              TIMEMORY_SETTINGS_KEY("CUDA_EVENT_BATCH_SIZE"))
 TIMEMORY_SETTINGS_MEMBER_DEF(bool, nvtx_marker_device_sync,
@@ -2539,12 +2547,16 @@ TIMEMORY_SETTINGS_MEMBER_DEF(std::string, cupti_metrics,
 TIMEMORY_SETTINGS_MEMBER_DEF(int, cupti_device, TIMEMORY_SETTINGS_KEY("CUPTI_DEVICE"))
 TIMEMORY_SETTINGS_MEMBER_DEF(std::string, roofline_mode,
                              TIMEMORY_SETTINGS_KEY("ROOFLINE_MODE"))
+#if defined(TIMEMORY_USE_PAPI)
 TIMEMORY_SETTINGS_MEMBER_DEF(std::string, cpu_roofline_mode,
                              TIMEMORY_SETTINGS_KEY("ROOFLINE_MODE_CPU"))
+#endif
 TIMEMORY_SETTINGS_MEMBER_DEF(std::string, gpu_roofline_mode,
                              TIMEMORY_SETTINGS_KEY("ROOFLINE_MODE_GPU"))
+#if defined(TIMEMORY_USE_PAPI)
 TIMEMORY_SETTINGS_MEMBER_DEF(std::string, cpu_roofline_events,
                              TIMEMORY_SETTINGS_KEY("ROOFLINE_EVENTS_CPU"))
+#endif
 TIMEMORY_SETTINGS_MEMBER_DEF(std::string, gpu_roofline_events,
                              TIMEMORY_SETTINGS_KEY("ROOFLINE_EVENTS_GPU"))
 TIMEMORY_SETTINGS_MEMBER_DEF(bool, roofline_type_labels,

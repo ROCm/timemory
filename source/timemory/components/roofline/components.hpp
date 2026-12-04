@@ -31,9 +31,13 @@
 
 #include "timemory/components/base.hpp"
 #include "timemory/components/cupti/components.hpp"
-#include "timemory/components/papi/components.hpp"
+#if defined(TIMEMORY_USE_PAPI)
+#    include "timemory/components/papi/components.hpp"
+#endif
 #include "timemory/components/roofline/backends.hpp"
-#include "timemory/components/roofline/cpu_roofline.hpp"
+#if defined(TIMEMORY_USE_PAPI)
+#    include "timemory/components/roofline/cpu_roofline.hpp"
+#endif
 #include "timemory/components/roofline/gpu_roofline.hpp"
 #include "timemory/components/roofline/types.hpp"
 #include "timemory/mpl/apply.hpp"

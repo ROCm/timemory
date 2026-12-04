@@ -168,9 +168,11 @@ kokkosp_init_library(const int loadSeq, const uint64_t interfaceVer,
     // if using roofline, we want to suppress time_output which
     // would result in the second pass (required by roofline) to end
     // up in a different directory
-    bool use_roofline            = tim::get_env<bool>("KOKKOS_ROOFLINE", false);
+    bool use_roofline = tim::get_env<bool>("KOKKOS_ROOFLINE", false);
+#if defined(TIMEMORY_USE_PAPI)
     auto papi_events             = tim::get_env<std::string>("PAPI_EVENTS", "");
     tim::settings::papi_events() = papi_events;
+#endif
 
     // timemory_init is expecting some args so generate some
     tim::timemory_init(std::string{ "kp_timemory" });
@@ -179,8 +181,10 @@ kokkosp_init_library(const int loadSeq, const uint64_t interfaceVer,
     std::string default_components =
         (use_roofline) ? "gpu_roofline_flops, cpu_roofline" : "wall_clock, peak_rss";
 
+#if defined(TIMEMORY_USE_PAPI)
     if(!tim::settings::papi_events().empty() && !use_roofline)
         default_components += ", papi_vector";
+#endif
 
     // search unique and fallback environment variables
     tim::operation::init<KokkosUserBundle>(
