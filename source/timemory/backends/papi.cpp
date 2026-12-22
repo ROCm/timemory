@@ -37,6 +37,7 @@
 #include "timemory/log/color.hpp"
 #include "timemory/macros/language.hpp"
 
+#include <cstring>
 #include <regex>
 #include <string>
 #include <unordered_set>
@@ -123,6 +124,9 @@ generate_component_info(bool _with_qualifiers, bool _force)
         if(component->disabled != 0)
             continue;
 #    endif
+        // Enumerating uncore events with all qualifiers takes minutes on Intel servers
+        if(std::strcmp(component->name, "perf_event_uncore") == 0)
+            continue;
 
         std::vector<event_info_t> _events = {};
         // Always ASK FOR the first event
@@ -537,7 +541,7 @@ available_events_info(const std::unordered_set<std::string>& excluded_components
                     bool _avail      = false;
                     auto _qualifiers = qualifer_vec_t{};
 
-                    if(strcmp(component->name, "rocm") == 0)
+                    if(std::strcmp(component->name, "rocm") == 0)
                     {
                         _check = false;
                         _avail = true;
