@@ -360,23 +360,27 @@ TIMEMORY_CONFIG_LINKAGE(void)
 timemory_argparse(std::vector<std::string>& args, argparse::argument_parser* _parser,
                   tim::settings* _settings)
 {
-    int    argc = args.size();
-    char** argv = new char*[argc];
-    for(int i = 0; i < argc; ++i)
-    {
-        // intentional memory leak
-        auto len = args.at(i).length();
-        argv[i]  = new char[len + 1];
-        strcpy(argv[i], args.at(i).c_str());
-        argv[i][len] = '\0';
-    }
+    std::vector<char*> _args_ptrs{};
+    _args_ptrs.reserve(args.size());
+    for(auto& itr : args)
+        _args_ptrs.emplace_back(itr.data());
+
+    int    argc = _args_ptrs.size();
+    char** argv = _args_ptrs.data();
 
     timemory_argparse(&argc, &argv, _parser, _settings);
 
-    // updates args
-    args.clear();
-    for(int i = 0; i < argc; ++i)
-        args.emplace_back(argv[i]);
+    std::vector<std::string> _remaining(argv, argv + argc);
+
+    // argv is only replaced, with an array the caller owns, when "--" is in the args
+    if(argv != _args_ptrs.data())
+    {
+        for(int i = 0; i < argc; ++i)
+            delete[] argv[i];
+        delete[] argv;
+    }
+
+    args = std::move(_remaining);
 }
 //
 //--------------------------------------------------------------------------------------//
